@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>文学史ドリル</title>
+<meta name="claude:search" content="古文・漢文の文学史を練習するクイズアプリ。四択、正誤、並び替え、組み合わせ、記述などの形式で出題し、苦手な問題を復習できる。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="文学史ドリル">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#22201c;--mut:#706a60;--line:#d9d3c7;--acc:#8c2f22;--onacc:#fff;--good:#e2f1e3;--gl:#2e7d42;--bad:#f9e3e0;--bl:#b3362a}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#22201d;--ink:#eeeae2;--mut:#a59e92;--line:#3c3933;--acc:#e07a63;--onacc:#1b120f;--good:#1d3524;--gl:#6fc786;--bad:#40221e;--bl:#f08a7c}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+#app{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;margin:8px 0 0;font-size:30px}
+h2{font-size:14px;color:var(--mut);margin:22px 0 8px}
+.sub,.note,.tag{color:var(--mut);margin:4px 0;font-size:14px}.note{text-align:center}
+button,input{font:inherit;color:inherit}
+button{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.6}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button.on,button.sel{background:var(--acc);border-color:var(--acc);color:var(--onacc);opacity:1}
+.primary,.second{display:block;width:100%;margin-top:14px;font-weight:700}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+nav{display:flex;justify-content:space-between;align-items:center}
+.link{background:none;border:0;padding:8px 0;color:var(--acc);text-decoration:underline}
+.bar{height:5px;background:var(--line);border-radius:3px;margin:4px 0 14px}.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.q{font-size:20px;font-weight:700;white-space:pre-wrap;margin:6px 0 16px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px}
+.two{display:flex;gap:12px}.big{text-align:center;font-size:40px;padding:22px}
+button.right,li.right button{background:var(--good);border-color:var(--gl);color:var(--ink);opacity:1}
+button.wrong,li.wrong button{background:var(--bad);border-color:var(--bl);color:var(--ink);opacity:1}
+.row{border:1.5px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}.row b{display:block;margin-bottom:8px}
+.row.right{border-color:var(--gl);background:var(--good)}.row.wrong{border-color:var(--bl);background:var(--bad)}
+.row button.ans{outline:3px solid var(--gl);opacity:1}
+.slots{padding-left:26px}.slots li{margin:8px 0}.slots button{width:100%;text-align:left}
+input{width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:19px}
+.fb{border-radius:14px;padding:12px 16px;margin-top:18px;border:1.5px solid}.fb p{margin:6px 0}
+.fb.good{background:var(--good);border-color:var(--gl)}.fb.bad{background:var(--bad);border-color:var(--bl)}
+.score{font-size:56px;font-weight:700;text-align:center;margin:16px 0 0}
+.miss{border-bottom:1px solid var(--line);padding:8px 0}.miss p{margin:0;white-space:pre-wrap}.miss .a{color:var(--acc)}
+</style></head><body><main id="app"></main>
+<script>/* ===== 出題データ（配布資料・授業ノート・確認テストより） ===== */
+const P = s => s.trim().split('\n').map(l => l.trim().split('|'));
+
+// 古文：作品|作者・撰者(なければ空)|ジャンル|時代
+const KOBUN = P(`
+古事記||歴史書・地誌|奈良
+風土記||歴史書・地誌|奈良
+日本書紀||歴史書・地誌|奈良
+万葉集||和歌集|奈良
+懐風藻||漢詩集|奈良
+凌雲集||漢詩集|平安
+日本霊異記|景戒|説話|平安
+今昔物語集||説話|平安
+宇治拾遺物語||説話|鎌倉
+発心集|鴨長明|説話|鎌倉
+十訓抄||説話|鎌倉
+古今著聞集|橘成季|説話|鎌倉
+沙石集|無住|説話|鎌倉
+古今和歌集|紀貫之ら|勅撰和歌集|平安
+後撰和歌集||勅撰和歌集|平安
+拾遺和歌集||勅撰和歌集|平安
+後拾遺和歌集||勅撰和歌集|平安
+金葉和歌集||勅撰和歌集|平安
+詞花和歌集||勅撰和歌集|平安
+千載和歌集|藤原俊成|勅撰和歌集|平安
+新古今和歌集|藤原定家ら|勅撰和歌集|鎌倉
+新撰髄脳|藤原公任|評論|平安
+古来風体抄|藤原俊成|評論|鎌倉
+無名草子|藤原俊成女|評論|鎌倉
+無名抄|鴨長明|評論|鎌倉
+近代秀歌|藤原定家|評論|鎌倉
+毎月抄||評論|鎌倉
+風姿花伝|世阿弥|評論|室町
+正徹物語|正徹|評論|室町
+吾妻問答|宗祇|評論|室町
+土佐日記|紀貫之|日記・紀行|平安
+蜻蛉日記|藤原道綱母|日記・紀行|平安
+和泉式部日記||日記・紀行|平安
+紫式部日記|紫式部|日記・紀行|平安
+更級日記|菅原孝標女|日記・紀行|平安
+讃岐典侍日記||日記・紀行|平安
+建礼門院右京大夫集||日記・紀行|鎌倉
+海道記||日記・紀行|鎌倉
+東関紀行||日記・紀行|鎌倉
+十六夜日記|阿仏尼|日記・紀行|鎌倉
+とはずがたり|後深草院二条|日記・紀行|鎌倉
+野ざらし紀行|松尾芭蕉|日記・紀行|江戸
+鹿島紀行|松尾芭蕉|日記・紀行|江戸
+笈の小文|松尾芭蕉|日記・紀行|江戸
+更科紀行|松尾芭蕉|日記・紀行|江戸
+奥の細道|松尾芭蕉|日記・紀行|江戸
+枕草子|清少納言|随筆|平安
+方丈記|鴨長明|随筆|鎌倉
+徒然草|吉田兼好|随筆|鎌倉
+伊勢物語||歌物語|平安
+大和物語||歌物語|平安
+平中物語||歌物語|平安
+竹取物語||作り物語|平安
+宇津保物語||作り物語|平安
+落窪物語||作り物語|平安
+源氏物語|紫式部|作り物語|平安
+夜の寝覚|菅原孝標女|作り物語|平安
+浜松中納言物語|菅原孝標女|作り物語|平安
+堤中納言物語||作り物語|平安
+狭衣物語||作り物語|平安
+とりかへばや物語||作り物語|平安
+住吉物語||擬古物語|鎌倉
+栄花物語||歴史物語|平安
+大鏡||歴史物語|平安
+今鏡||歴史物語|平安
+水鏡||歴史物語|鎌倉
+増鏡||歴史物語|室町
+保元物語||軍記物語|鎌倉
+平治物語||軍記物語|鎌倉
+平家物語||軍記物語|鎌倉
+太平記||軍記物語|室町
+曾我物語||軍記物語|室町
+義経記||軍記物語|室町
+菟玖波集|二条良基・救済|連歌|室町
+新撰菟玖波集|宗祇|連歌|室町
+一寸法師||御伽草子|室町
+鉢かづき||御伽草子|室町
+新花摘|与謝蕪村|俳諧|江戸
+鶉衣|横井也有|俳諧|江戸
+おらが春|小林一茶|俳諧|江戸
+去来抄|向井去来|俳諧|江戸
+三冊子|服部土芳|俳諧|江戸
+折たく柴の記|新井白石|江戸の随筆など|江戸
+玉勝間|本居宣長|江戸の随筆など|江戸
+花月草紙|松平定信|江戸の随筆など|江戸
+琴後集|村田春海|江戸の随筆など|江戸
+万葉代匠記|契沖|国学|江戸
+万葉考|賀茂真淵|国学|江戸
+古事記伝|本居宣長|国学|江戸
+石上私淑言|本居宣長|国学|江戸
+源氏物語玉の小櫛|本居宣長|国学|江戸
+醒睡笑|安楽庵策伝|仮名草子|江戸
+好色一代男|井原西鶴|浮世草子|江戸
+日本永代蔵|井原西鶴|浮世草子|江戸
+世間胸算用|井原西鶴|浮世草子|江戸
+雨月物語|上田秋成|読本|江戸
+南総里見八犬伝|滝沢馬琴|読本|江戸
+東海道中膝栗毛|十返舎一九|滑稽本|江戸
+浮世風呂|式亭三馬|滑稽本|江戸
+曾根崎心中|近松門左衛門|浄瑠璃|江戸
+国性爺合戦|近松門左衛門|浄瑠璃|江戸
+心中天網島|近松門左衛門|浄瑠璃|江戸
+冥途の飛脚|近松門左衛門|浄瑠璃|江戸
+`);
+
+// 漢文：作品|作者・編者|時代|説明（作品名を含まない）|読み
+const KANBUN = P(`
+詩経||周〜春秋|中国最古の詩集。周の初めから春秋時代までの詩三百篇を収める|
+書経||周〜春秋|古代の帝王の布告・命令などの政治記録|
+易経||周〜春秋|占いの書。宇宙論・処世論を説いた哲学倫理書|
+春秋||周〜春秋|五経の一つで、魯国の歴史記録|
+論語||周〜春秋|孔子や顔回をはじめとする門人の言行録。「仁」を強調する|
+孫子|孫武|周〜春秋|戦術と道徳とを説く兵書|
+大学||周〜春秋|四書の一つで、儒教政道が系統的に書かれている|
+中庸||周〜春秋|もと『礼記』の一篇で、四書の一つ|
+孝経||周〜春秋|孔子と曽子との問答を曽子の門人が書いたもの|
+老子|老聃|周〜春秋|無為自然の思想を展開する道家の思想書|
+墨子|墨翟|戦国|兼愛の平等思想を説いた書|
+列子|列禦寇|戦国|道家的寓話を多く用いて虚無思想を述べる|
+荘子|荘周|戦国|老子の虚無思想を発展させた書|
+荀子|荀況|戦国|性悪説に基づいて学問や礼について述べる|
+韓非子|韓非|戦国|法術の必要性（法治主義）を説く法家の書|
+孟子|孟軻|戦国|性善を本にして仁義を行う道を説き、王道政治を唱える|
+呂氏春秋|呂不韋|秦|当時の学説や説話を収め、編集させた人物の名が書名にある|りょししゅんじゅう
+楚辞||戦国|南方韻文を代表する詩歌集。代表的な人物は屈原|そじ
+淮南子|劉安|前漢|老荘思想を主流とする雑家の思想書|えなんじ
+礼記||前漢|周末秦漢時代の儒教の礼を説いた諸記録を集めたもの|らいき
+史記|司馬遷|前漢|漢の武帝までの通史。紀伝体|しき
+戦国策|劉向|前漢|戦国時代の弁論・逸話集|
+説苑|劉向|前漢|劉向が編んだ逸話集（戦国時代の弁論を集めた方ではない）|ぜいえん
+論衡|王充|後漢|後漢の評論書|ろんこう
+漢書|班固|後漢|『史記』に倣い紀伝体で書かれた後漢の歴史書|かんじょ
+説文解字|許慎|後漢|後世の辞書の模範となった字書|せつもんかいじ
+三国志|陳寿|晋|漢末に興隆した魏・呉・蜀の歴史を書く|
+世説新語|劉義慶|南北朝|後漢から東晋までの名士の逸話を集めたもの|せせつしんご
+後漢書|范曄|南北朝|南朝宋で編まれた後漢の正史|ごかんじょ
+文選|昭明太子|南北朝|秦漢から六朝期の詩賦・文章を集めたアンソロジー|もんぜん
+顔氏家訓|顔之推|南北朝〜隋|北斉の人物による子弟への訓戒を集めた書|
+大唐西域記|玄奘|唐|経典を求めてインドへ行ったときの旅行記|
+蒙求|李瀚|唐|古人の逸話を分類した初学者用の教科書|もうぎゅう
+白氏文集|白居易|唐|平安期の日本に伝わり国文学に大きな影響を与えた詩文集|はくしもんじゅう
+資治通鑑|司馬光|宋|編年体で書かれた歴史書|しじつがん
+近思録|朱熹|宋|宋代の学者や朱子の学説を述べた哲学書|きんしろく
+十八史略|曾先之|元|『史記』以下の歴史書を簡略にわかりやすくしたもの|じゅうはっしりゃく
+伝習録||明|王陽明の教訓や書信を弟子が集め、「致良知」などを説く|でんしゅうろく
+三国志演義|羅貫中|明|六朝期の歴史書を基にした歴史小説|
+水滸伝|施耐庵|明|北宋末の百八人の群盗を描く伝奇小説|すいこでん
+西遊記|呉承恩|明|玄奘の旅に孫悟空らの従者をつけた怪異小説|さいゆうき
+金瓶梅||明|作者未詳の白話体小説|きんぺいばい
+唐詩選|李攀龍|明|明代に編まれた唐詩の選集|とうしせん
+康熙字典||清|皇帝の勅命による字書。中国の古い字書で最も優れるとされる|こうきじてん
+四庫全書||清|乾隆帝の勅命によって編まれた叢書|しこぜんしょ
+聊斎志異|蒲松齢|清|清代の怪異小説集|りょうさいしい
+儒林外史|呉敬梓|清|科挙に苦しむ士大夫の姿を描く|じゅりんがいし
+紅楼夢|曹雪芹|清|清朝を代表する小説|こうろうむ
+阿Q正伝|魯迅|近現代|『狂人日記』と同じ作者の小説|
+狂人日記|魯迅|近現代|『阿Q正伝』と同じ作者の小説|
+駱駝祥子|老舎|近現代|老舎の作品で「らくだのシャンツ」|らくだのシャンツ
+`);
+
+// 詩・文：題|作者
+const POEMS = P(`
+春望|杜甫
+旅夜書懐|杜甫
+登岳陽楼|杜甫
+子夜呉歌|李白
+月下独酌|李白
+鹿柴|王維
+竹里館|王維
+春暁|孟浩然
+長恨歌|白居易
+江雪|柳宗元
+漁翁|柳宗元
+江南春|杜牧
+楽遊原|李商隠
+赤壁賦|蘇軾
+尋胡隠君|高啓
+蘭亭序|王羲之
+桃花源記|陶淵明
+`);
+
+// 仲間分け：見出し|分類|メンバー
+const GROUPS = P(`
+五経|漢|詩経,書経,易経,礼記,春秋
+四書|漢|論語,大学,中庸,孟子
+唐宋八大家|漢|韓愈,柳宗元,欧陽脩,王安石,蘇洵,蘇軾,蘇轍,曽鞏
+唐宋八大家のうち唐の人物|漢|韓愈,柳宗元
+四大奇書|漢|三国志演義,水滸伝,西遊記,金瓶梅
+道家の書物|漢|老子,荘子,列子
+盛唐の詩人|漢|杜甫,李白,王維,孟浩然
+中唐の詩人|漢|白居易,韓愈,柳宗元
+晩唐の詩人|漢|杜牧,李商隠
+八代集|古|古今和歌集,後撰和歌集,拾遺和歌集,後拾遺和歌集,金葉和歌集,詞花和歌集,千載和歌集,新古今和歌集
+四鏡|古|大鏡,今鏡,水鏡,増鏡
+歌物語|古|伊勢物語,大和物語,平中物語
+鎌倉時代の説話集|古|宇治拾遺物語,発心集,十訓抄,古今著聞集,沙石集
+室町時代の軍記物語|古|太平記,曾我物語,義経記
+鎌倉時代の軍記物語|古|保元物語,平治物語,平家物語
+井原西鶴の浮世草子|古|好色一代男,日本永代蔵,世間胸算用
+近松門左衛門の浄瑠璃|古|曾根崎心中,国性爺合戦,心中天網島,冥途の飛脚
+松尾芭蕉の紀行|古|野ざらし紀行,鹿島紀行,笈の小文,更科紀行,奥の細道
+`);
+// 仲間分けの「ハズレ」に使う候補
+const POOL = {
+ 五経:'論語,大学,中庸,孟子,孝経,老子,孫子,楚辞', 四書:'詩経,書経,易経,礼記,春秋,孝経,荀子,老子',
+ 唐宋八大家:'李白,杜甫,白居易,王維,杜牧,李商隠,陸游,王陽明,朱熹', '唐宋八大家のうち唐の人物':'蘇軾,王安石,欧陽脩,白居易,杜甫,蘇洵,李白',
+ 四大奇書:'紅楼夢,儒林外史,聊斎志異,三国志,阿Q正伝', 道家の書物:'墨子,韓非子,荀子,孟子,孫子,論語',
+ 盛唐の詩人:'白居易,杜牧,李商隠,柳宗元,韓愈', 中唐の詩人:'杜甫,李白,杜牧,李商隠,王維,孟浩然', 晩唐の詩人:'杜甫,李白,王維,白居易,柳宗元,孟浩然'
+};
+
+// 学派|書物・人物
+const SCHOOL = P(`
+儒家|論語,孟子,荀子
+道家|老子,荘子,列子
+墨家|墨子
+法家|韓非子
+兵家|孫子
+雑家|淮南子
+`);
+
+// 人物と言葉（組み合わせ用）
+const PAIRS = {
+ 漢:[['杜甫','詩聖'],['李白','詩仙'],['王維','詩仏'],['杜牧','小杜'],['朱熹','朱子学'],['王陽明','陽明学'],['孟子','性善説'],['荀子','性悪説'],['墨子','兼愛'],['韓非','法治主義'],['老子','無為自然'],['唐代','詩'],['宋代','詞'],['元代','元曲'],['明代','小説']],
+ 古:[['貞門','松永貞徳'],['談林','西山宗因'],['蕉風','松尾芭蕉'],['古今和歌集','醍醐帝の命'],['後撰和歌集','村上帝の命'],['千載和歌集','後白河院の命'],['新古今和歌集','後鳥羽院の命'],['栄花物語','編年体'],['大鏡','紀伝体'],['凌雲集','最初の勅撰漢詩集'],['今昔物語集','最大の説話集'],['土佐日記','最初の仮名文日記'],['方丈記','鎌倉初期の随筆'],['徒然草','鎌倉末期の随筆']]
+};
+
+// 年代順（資料・確認テストの年代と、一般的な成立年の目安）
+const TIME = {
+ 古:[['古事記',712],['懐風藻',751],['凌雲集',814],['古今和歌集',905],['土佐日記',935],['蜻蛉日記',974],['枕草子',1001],['更級日記',1060],['今昔物語集',1120],['千載和歌集',1188],['新古今和歌集',1205],['古今著聞集',1254],['徒然草',1330],['太平記',1370],['新撰菟玖波集',1495],['好色一代男',1682],['曾根崎心中',1703],['雨月物語',1776],['東海道中膝栗毛',1802],['おらが春',1819]],
+ 漢:[['詩経',-600],['論語',-450],['孟子',-300],['韓非子',-235],['史記',-91],['漢書',82],['三国志',285],['世説新語',440],['文選',530],['大唐西域記',646],['資治通鑑',1084],['近思録',1176],['十八史略',1300],['伝習録',1520],['康熙字典',1716],['紅楼夢',1791],['阿Q正伝',1921]]
+};
+const ORDERS = [
+ ['漢','王朝を古い順に',['周','秦','前漢','後漢','三国時代','晋','南北朝','隋','唐','宋','元','明','清']],
+ ['漢','唐詩の時期区分を古い順に',['初唐','盛唐','中唐','晩唐']],
+ ['漢','詩人・作家を活躍した順に',['屈原','陶淵明','李白','白居易','杜牧','蘇軾','陸游','王陽明','曹雪芹','魯迅']],
+ ['古','時代を古い順に',['奈良','平安','鎌倉','室町','江戸']],
+ ['古','八代集を成立順に',['古今和歌集','後撰和歌集','拾遺和歌集','後拾遺和歌集','金葉和歌集','詞花和歌集','千載和歌集','新古今和歌集']],
+ ['古','国学の流れを順に（師から弟子へ）',['契沖','賀茂真淵','本居宣長']]
+];
+
+// 正誤：分類|正しい文|誤りの文|解説
+const TF = P(`
+漢|『論語』は四書の一つである。|『論語』は五経の一つである。|『論語』は四書。五経は詩経・書経・易経・礼記・春秋。
+漢|孟子は性善説を唱えた。|孟子は性悪説を唱えた。|性善説は孟子、性悪説は荀子。
+漢|荀子は性悪説に基づき学問や礼を重んじた。|荀子は性善説に基づき王道政治を説いた。|王道政治・性善説は孟子。
+漢|法家は法による統治（法治）を重視した。|法家は君主の徳による統治（徳治）を重視した。|儒家は徳治、法家は法治。
+漢|道家は無為自然・無知無欲を説いた。|道家は兼愛の平等思想を説いた。|兼愛は墨家（墨子）。
+漢|『詩経』は古代の北方詩歌を代表する。|『詩経』は南方韻文を代表する。|南方韻文の代表は『楚辞』。
+漢|現存の『楚辞』は前漢の劉向が校訂した。|現存の『楚辞』は前漢の司馬遷が校訂した。|校訂者は劉向。
+漢|『史記』は紀伝体で書かれている。|『史記』は編年体で書かれている。|編年体は『資治通鑑』。
+漢|『資治通鑑』は編年体の歴史書である。|『資治通鑑』は紀伝体の歴史書である。|司馬光の編年体の史書。
+漢|『漢書』は『史記』に倣い紀伝体で書かれた。|『漢書』は『史記』に倣い編年体で書かれた。|『漢書』（班固）は紀伝体。
+漢|「建安の七子」は曹操父子のもとで活躍した詩人たちである。|「建安の七子」は清談を好んで隠遁した人々である。|清談を好んだのは「竹林の七賢」。
+漢|「竹林の七賢」は魏から晋にかけて清談を好んだ。|「竹林の七賢」は唐代に古文復興運動を主導した。|古文復興運動は韓愈・柳宗元ら。
+漢|駢儷文は六朝期の修辞の美しい文である。|駢儷文は韓愈が復興を唱えた質実剛健な文である。|韓愈が唱えたのは「古文」への復帰。
+漢|『捜神記』は六朝期の志怪小説である。|『捜神記』は唐代の伝奇小説である。|唐代伝奇は『人虎伝』『杜子春伝』など。
+漢|中島敦「山月記」のもとは『人虎伝』である。|中島敦「山月記」のもとは『杜子春伝』である。|『杜子春伝』は芥川の取材元。
+漢|唐代は詩が隆盛した。|唐代は詞が隆盛した。|唐＝詩、宋＝詞、元＝元曲、明＝小説。
+漢|王維は仏教信者で「詩仏」と称される。|孟浩然は仏教信者で「詩仏」と称される。|詩仏は王維。
+漢|杜甫は「詩聖」と称された憂国の詩人である。|杜甫は「詩仙」と称され絶句を得意とした。|詩仙は李白。
+漢|杜牧は「小杜」と呼ばれる晩唐の詩人である。|李商隠は「小杜」と呼ばれる晩唐の詩人である。|小杜は杜牧。
+漢|白居易と元稹は親友であった。|白居易と韓愈は「韓柳」と並称された。|「韓柳」は韓愈と柳宗元。
+漢|蘇軾は蘇東坡の名でも知られる。|蘇洵は蘇東坡の名でも知られる。|蘇東坡は蘇軾。
+漢|王陽明の学説は陽明学と呼ばれ「致良知」を説く。|朱熹の学説は陽明学と呼ばれ「致良知」を説く。|朱熹は朱子学。
+漢|『水滸伝』は『南総里見八犬伝』に大きな影響を与えた。|『西遊記』は『南総里見八犬伝』に大きな影響を与えた。|影響を与えたのは『水滸伝』。
+漢|阮籍の故事では、歓迎する相手には青眼で接した。|阮籍の故事では、歓迎する相手には白眼で接した。|歓迎は青眼、冷遇は白眼。
+古|『懐風藻』は奈良時代の漢詩集である。|『懐風藻』は奈良時代の勅撰和歌集である。|751年の漢詩集。
+古|『凌雲集』は最初の勅撰漢詩集である。|『懐風藻』は最初の勅撰漢詩集である。|最初の勅撰漢詩集は『凌雲集』（814年）。
+古|最初の勅撰和歌集は『古今和歌集』である。|最初の勅撰和歌集は『万葉集』である。|『万葉集』は勅撰ではない。
+古|『千載和歌集』の撰者は藤原俊成で、定家の父である。|『千載和歌集』の撰者は藤原定家で、俊成の父である。|父が俊成（千載）、子が定家（新古今）。
+古|『土佐日記』は最初の仮名文日記である。|『蜻蛉日記』は最初の仮名文日記である。|紀貫之の『土佐日記』が最初。
+古|『栄花物語』は編年体の歴史物語である。|『栄花物語』は紀伝体の歴史物語である。|栄花＝編年体、大鏡＝紀伝体。
+古|『大鏡』は紀伝体の歴史物語である。|『大鏡』は編年体の歴史物語である。|栄花＝編年体、大鏡＝紀伝体。
+古|清少納言と紫式部は、それぞれ定子と彰子に仕えた。|清少納言は彰子に、紫式部は定子に仕えた。|彰子に仕えたのは紫式部。
+古|藤原道綱母の夫は藤原兼家である。|藤原道綱母の夫は藤原道長である。|兼家は道長の父。
+古|『方丈記』は鎌倉時代初期の随筆である。|『方丈記』は鎌倉時代末期の随筆である。|末期は『徒然草』。
+古|『徒然草』の作者は兼好法師である。|『徒然草』の作者は鴨長明である。|鴨長明は『方丈記』。
+古|本居宣長は賀茂真淵に師事した。|賀茂真淵は本居宣長に師事した。|真淵が師、宣長が弟子。
+古|御伽草子は室町時代の短編物語である。|御伽草子は江戸時代の滑稽本である。|一寸法師・鉢かづきなど。
+古|松尾芭蕉と井原西鶴は元禄期に活躍した。|松尾芭蕉と滝沢馬琴は元禄期に活躍した。|馬琴は化政期。
+古|十返舎一九と式亭三馬は化政期に活躍した。|十返舎一九と近松門左衛門は化政期に活躍した。|近松は元禄期。
+`);
+
+// 穴埋め：分類|問題文|答え|誤答(,区切り)
+const CLOZE = P(`
+漢|『論語』は、徳の根本である「□」を強調している。|仁|義,礼,智,信
+漢|『老子』は「□」の思想を展開する思想書である。|無為自然|兼愛,性善説,法治主義,王道政治
+漢|墨子は□の平等思想を説いた。|兼愛|仁義,忠恕,無為,中庸
+漢|孟子は性善説に立ち、□政治を理想とした。|王道|覇道,法治,無為,合議
+漢|『史記』は前漢の司馬遷の著で、漢の□までを記した通史である。|武帝|高祖,文帝,景帝,宣帝
+漢|唐代には、古文に返れという□運動が起こった。|古文復興|新楽府,白話,訓詁,文字改革
+漢|六朝期の修辞の美しい文は（四六）□と称される。|駢儷文|八股文,白話文,散曲,楽府
+漢|魏晋の人々が山林に隠遁して行った老荘的な哲学談義を□という。|清談|講学,問答,諷喩,論賛
+漢|六朝期に流行した小説は□小説と呼ばれる。|志怪|伝奇,白話,章回,諷刺
+漢|白居易の、政治を諷する詩を□詩という。|諷喩|辺塞,山水,田園,詠史
+漢|『儒林外史』は、□（官吏採用試験）に苦しむ士大夫を描く。|科挙|郷挙,察挙,考課,任子
+漢|『四庫全書』は清の□の勅命で編まれた。|乾隆帝|康熙帝,雍正帝,順治帝,嘉慶帝
+古|『古今和歌集』は□天皇の命で編まれた。|醍醐|村上,宇多,一条,白河
+古|『新古今和歌集』は□院の命で編まれた。|後鳥羽|後白河,後深草,崇徳,花山
+古|『源氏物語』は、歌物語と□物語の流れを受けて成立した。|作り（伝奇）|歴史,軍記,擬古,説話
+古|大鏡などの「鏡」物には、戒め・□という意味合いがある。|教訓|娯楽,記録,鎮魂,風刺
+古|『方丈記』には、平安京の□のことが記されている。|大火|遷都祝賀,歌合,内裏造営,行幸
+古|井原西鶴の作品のジャンルは□である。|浮世草子|仮名草子,読本,滑稽本,洒落本
+古|『雨月物語』『南総里見八犬伝』のジャンルは□である。|読本|浮世草子,滑稽本,人情本,黄表紙
+古|連歌集『菟玖波集』の撰者は二条良基と□である。|救済|宗祇,心敬,正徹,宗長
+`);
+
+// 読み：分類|語|読み|誤読3つ
+const YOMI = P(`
+漢|老聃|ろうたん|ろうぜん,おいたん,ろうたい
+漢|墨翟|ぼくてき|ぼくしょう,ぼくよう,すみてき
+漢|列禦寇|れつぎょこう|れつごかん,れっきょこう,れつぎょかん
+漢|孟軻|もうか|もうけい,もうこう,もうしょ
+漢|呂氏春秋|りょししゅんじゅう|ろししゅんじゅう,りょうじしゅんしゅう,ろしはるあき
+漢|淮南子|えなんじ|わいなんし,じゅんなんし,えなんこ
+漢|礼記|らいき|れいき,れいし,らいし
+漢|説苑|ぜいえん|せつえん,せつおん,ぜいおん
+漢|論衡|ろんこう|ろんぎょう,ろんしょう,りんこう
+漢|劉向|りゅうきょう|りゅうこう,りゅうむかい,りゅうしょう
+漢|駢儷文|べんれいぶん|へいれいぶん,びんれいぶん,べんりぶん
+漢|王羲之|おうぎし|おうぎの,おうこれし,おうぎじ
+漢|范曄|はんよう|はんか,ぼんよう,はんしょう
+漢|文選|もんぜん|ぶんせん,もんせん,ぶんぜん
+漢|玄奘|げんじょう|げんそう,げんしょう,くろじょう
+漢|鹿柴|ろくさい|しかしば,ろくし,かし
+漢|春暁|しゅんぎょう|しゅんしょ,はるあかね,しゅんこう
+漢|江雪|こうせつ|えせつ,ごうせつ,えゆき
+漢|資治通鑑|しじつがん|しちつうかん,しじつうかん,しちつがん
+漢|蒙求|もうぎゅう|もうきゅう,ぼうきゅう,もうぐ
+漢|施耐庵|したいあん|せたいあん,しないあん,せないあん
+漢|李攀龍|りはんりょう|りぱんりゅう,りへんりょう,りはんりゅう
+漢|蒲松齢|ほしょうれい|ふしょうれい,ほまつれい,ほしょうねん
+漢|曹雪芹|そうせつきん|そうせつせり,そうせっしん,そうせつぎん
+漢|聊斎志異|りょうさいしい|ろうさいしい,りゅうさいしい,りょうせいしい
+漢|朱熹|しゅき|しゅし,しゅぎ,しゅこう
+古|菟玖波集|つくばしゅう|うさぎくばしゅう,とくはしゅう,つぐなみしゅう
+古|十六夜日記|いざよいにっき|じゅうろくやにっき,とおかむよにっき,いざなよにっき
+古|蜻蛉日記|かげろうにっき|とんぼにっき,せいれいにっき,あきつしまにっき
+古|笈の小文|おいのこぶみ|きゅうのこぶみ,かごのこぶみ,おいのしょうぶん
+古|鶉衣|うずらごろも|じゅんい,うずらい,ひばりごろも
+古|橘成季|たちばなのなりすえ|たちばなのしげすえ,たちばなのせいき,たちばなのなりき
+`);
+/* 確認テスト全60問：[番号, 問題, 正答(配列), 誤答(配列), 解説, 順序固定] */
+const S = s => s.split('/');
+const MONDAI = [];
+const Q = (n, q, ok, ng, ex) => MONDAI.push({n, q, ok:S(ok), ng:ng?S(ng):[], ex});
+const M = (n, q, pairs, extra, ex) => MONDAI.push({n, q, pairs:pairs.split('/').map(x=>x.split('=')), extra:extra?S(extra):[], ex});
+Q(1,'「八代集」のうち、最初と最後に成立した勅撰和歌集の組合せは？','古今和歌集―新古今和歌集','万葉集―新古今和歌集/古今和歌集―千載和歌集/古今和歌集―新勅撰和歌集/後撰和歌集―新古今和歌集','八代集は古今・後撰・拾遺・後拾遺・金葉・詞花・千載・新古今。');
+M(2,'勅撰和歌集と撰者（中心人物）を組み合わせよ。','古今和歌集=紀貫之ら/千載和歌集=藤原俊成/新古今和歌集=藤原定家ら','藤原公任/鴨長明','古今は醍醐天皇、千載は後白河院、新古今は後鳥羽院の命。');
+Q(3,'奈良時代に成立したものではない作品は？','凌雲集','古事記/風土記/万葉集/懐風藻','『凌雲集』(814年)は平安初期の最初の勅撰漢詩集。');
+Q(4,'「歌物語」を二つ選べ。','伊勢物語/大和物語','落窪物語/竹取物語/源氏物語','歌物語は伊勢・大和・平中。');
+Q(5,'『源氏物語』より前に成立した作り物語を全て選べ。','竹取物語/宇津保物語/落窪物語','狭衣物語/夜の寝覚','『夜の寝覚』『狭衣物語』は十一世紀後半。');
+Q(6,'『源氏物語』とほぼ同時期に成立した作品は？','枕草子','古今和歌集/土佐日記/更級日記/今鏡','『枕草子』は1001年頃。');
+Q(7,'日記文学を古い順に並べたものは？','土佐日記→蜻蛉日記→紫式部日記→更級日記','更級日記→蜻蛉日記→土佐日記→紫式部日記/土佐日記→紫式部日記→蜻蛉日記→更級日記/蜻蛉日記→土佐日記→紫式部日記→更級日記/蜻蛉日記→土佐日記→更級日記→紫式部日記','935年→974年頃→1010年頃→1060年頃。');
+M(8,'作品と作者を組み合わせよ。','土佐日記=紀貫之/蜻蛉日記=藤原道綱母/更級日記=菅原孝標女/枕草子=清少納言/方丈記=鴨長明','紫式部','紫式部は『源氏物語』『紫式部日記』。');
+Q(9,'藤原道綱母の夫で、藤原道長の父は？','藤原兼家','藤原道長/藤原公任/藤原定家/藤原道綱','道綱母は兼家の妻。道綱はその子。');
+Q(10,'中宮彰子に仕え、日記で和泉式部や清少納言を批評した人物は？','紫式部','清少納言/菅原孝標女/藤原道綱母/阿仏尼','清少納言は中宮定子に仕えた。');
+Q(11,'鎌倉時代の説話集を二つ選べ。','古今著聞集/宇治拾遺物語','日本霊異記/今昔物語集/栄花物語','『日本霊異記』は平安初期、『今昔物語集』は平安後期。');
+M(12,'説話集と編者を組み合わせよ。','日本霊異記=景戒/発心集=鴨長明/古今著聞集=橘成季/沙石集=無住','吉田兼好/阿仏尼','鴨長明は『方丈記』『無名抄』『発心集』。');
+Q(13,'「四鏡」に含まれない歴史物語は？','栄花物語','大鏡/今鏡/水鏡/増鏡','四鏡は大鏡・今鏡・水鏡・増鏡。');
+Q(14,'室町時代（南北朝期を含む）の軍記物語を全て選べ。','太平記/曾我物語/義経記','平家物語/平治物語','平家・保元・平治は鎌倉時代。');
+Q(15,'作品と作者の組合せが正しいものは？','無名抄―鴨長明','風姿花伝―宗祇/吾妻問答―世阿弥/近代秀歌―藤原俊成/正徹物語―藤原定家','風姿花伝は世阿弥、吾妻問答は宗祇、近代秀歌は定家。');
+M(16,'作品と作者を組み合わせよ。','十六夜日記=阿仏尼/とはずがたり=後深草院二条','菅原孝標女/鴨長明/紫式部','どちらも鎌倉時代。');
+Q(17,'御伽草子を二つ選べ。','鉢かづき/一寸法師','義経記/醒睡笑/曾我物語','『醒睡笑』は仮名草子。');
+Q(18,'『新撰菟玖波集』の撰者は？','宗祇','世阿弥/二条良基/松永貞徳/正徹','『菟玖波集』は二条良基・救済。');
+M(19,'俳諧の流派と人物を組み合わせよ。','貞門=松永貞徳/談林=西山宗因/蕉風=松尾芭蕉','小林一茶/与謝蕪村','一茶は『おらが春』、蕪村は『新花摘』。');
+Q(20,'松尾芭蕉の作品ではないものは？','おらが春','野ざらし紀行/笈の小文/鹿島紀行/奥の細道','『おらが春』は小林一茶。');
+Q(21,'元禄期に活躍した人物を二人選べ。','井原西鶴/松尾芭蕉','与謝蕪村/上田秋成/式亭三馬','元禄の代表は西鶴・近松・芭蕉。');
+Q(22,'十返舎一九と同じ化政期の人物を二人選べ。','滝沢馬琴/式亭三馬','近松門左衛門/井原西鶴/松尾芭蕉','化政期は三馬・一九・馬琴。');
+Q(23,'近松門左衛門の作品ではないものは？','日本永代蔵','曾根崎心中/冥途の飛脚/国性爺合戦/心中天網島','『日本永代蔵』は西鶴の浮世草子。');
+Q(24,'井原西鶴の作品を二つ選べ。','世間胸算用/日本永代蔵','雨月物語/東海道中膝栗毛/南総里見八犬伝','雨月・八犬伝は読本、膝栗毛は滑稽本。');
+Q(25,'「読本」を二つ選べ。','雨月物語/南総里見八犬伝','浮世風呂/好色一代女/東海道中膝栗毛','浮世風呂・膝栗毛は滑稽本。');
+Q(26,'国学者とその著作の組合せが正しいものは？','賀茂真淵―万葉考','契沖―古事記伝/本居宣長―万葉代匠記/新井白石―玉勝間/松平定信―折たく柴の記','代匠記は契沖、古事記伝・玉勝間は宣長。');
+M(27,'作品と作者を組み合わせよ。','折たく柴の記=新井白石/花月草紙=松平定信/玉勝間=本居宣長/去来抄=向井去来','服部土芳/横井也有','『三冊子』は服部土芳、『鶉衣』は横井也有。');
+M(28,'人物と作品を組み合わせよ。','与謝蕪村=新花摘/小林一茶=おらが春/横井也有=鶉衣/村田春海=琴後集','花月草紙','『花月草紙』は松平定信。');
+Q(29,'本居宣長が直接師事した人物は？','賀茂真淵','契沖/松平定信/新井白石/与謝蕪村','契沖の学風にも影響を受けた。');
+M(30,'作品とジャンルを組み合わせよ。','大鏡=歴史物語/伊勢物語=歌物語/今昔物語集=説話/竹取物語=作り物語','随筆/日記','枕草子は随筆、土佐日記は日記。');
+Q(31,'五経に含まれないものは？','論語','詩経/礼記/書経/易経','『論語』は四書。');
+Q(32,'四書に含まれるものを全て選べ。','論語/孟子/中庸','孝経/易経','四書は論語・大学・中庸・孟子。');
+Q(33,'『楚辞』の代表的な人物は？','屈原','陶淵明/曹植/謝霊運/李白','戦国時代の楚の詩歌集。');
+M(34,'書物と学派を組み合わせよ。','墨子=墨家/列子=道家/荀子=儒家/孫子=兵家/韓非子=法家','名家','荀子は性悪説だが儒家。');
+M(35,'人物と思想を組み合わせよ。','荘子=万物斉同/墨子=兼愛交利/韓非子=信賞必罰/孟子=王道政治','合従連衡','合従連衡は戦国時代の外交策。');
+Q(36,'孟子と荀子の人間観の組合せは？','孟子―性善説／荀子―性悪説','孟子―性悪説／荀子―性善説/孟子―性善説／荀子―無為自然/孟子―兼愛／荀子―性悪説/孟子―性悪説／荀子―法治主義','どちらも儒家。');
+Q(37,'法家の考え方として最も適当なものは？','賞と罰を握り、法と権勢で臣下を統御する','有徳の君主が民を教化して国を治める/すべての人を等しく愛する/人為を捨て自然のままに生きる/人は生まれつき善で、仁義の政治を行う','儒家は徳治、法家は法治。');
+Q(38,'道家（老荘思想）の説明は？','作為を捨てた「無為自然」を理想とした','賞罰を厳格に行う法治を重視した/孝悌・忠恕などの徳で国を治める/戦争を否定し「兼愛」を説いた/戦術と道徳を説く兵法を述べた','隠棲して山川に遊び、自給自足を理想とした。');
+M(39,'呼び名と名を組み合わせよ。','老子=老聃/荘子=荘周/墨子=墨翟/孟子=孟軻/荀子=荀況','韓非','韓非は『韓非子』の著者。');
+M(40,'歴史書と作者を組み合わせよ。','史記=司馬遷/漢書=班固/三国志=陳寿/後漢書=范曄/資治通鑑=司馬光','劉向','史記・漢書は紀伝体、資治通鑑は編年体。');
+M(41,'作品と作者（編者）を組み合わせよ。','呂氏春秋=呂不韋/淮南子=劉安/説苑=劉向/論衡=王充/説文解字=許慎','司馬遷','論衡は評論書、説文解字は字書。');
+Q(42,'「竹林の七賢」の説明は？','魏晋の、老荘思想に基づく清談を好んだ人々','曹操父子のもとで活躍した七人の詩人/唐代に古文復興運動を主導した七人/唐代の七言詩の名手七人/宋代の七人の文章家','阮籍は青眼・白眼を使い分けた。');
+M(43,'作品と作者（編者）を組み合わせよ。','世説新語=劉義慶/文選=昭明太子/蘭亭序=王羲之/桃花源記=陶淵明','謝霊運/曹植','文選はアンソロジー。');
+Q(44,'古文復興運動を主導した組合せは？','韓愈・柳宗元','李白・杜甫/白居易・元稹/蘇軾・蘇轍/曹植・陶淵明','「韓柳」と並称される。');
+Q(45,'「山月記」のもと／芥川「杜子春」の取材元の組合せは？','『人虎伝』・『杜子春伝』','『杜子春伝』・『人虎伝』/『捜神記』・『人虎伝』/『人虎伝』・『捜神記』/『杜子春伝』・『捜神記』','唐代伝奇小説。捜神記は六朝の志怪小説。');
+M(46,'称号と詩人を組み合わせよ。','詩仙=李白/詩聖=杜甫/詩仏=王維','白居易/杜牧','王維は仏教信者。');
+M(47,'詩と作者を組み合わせよ。','春暁=孟浩然/春望=杜甫/鹿柴=王維/月下独酌=李白/江雪=柳宗元','杜牧','杜牧の代表作は「江南春」。');
+Q(48,'中唐の詩人を二人選べ。','柳宗元/白居易','王維/李商隠/杜牧','王維は盛唐、李商隠・杜牧は晩唐。');
+Q(49,'「小杜」と呼ばれる詩人と代表作の組合せは？','杜牧―江南春','李商隠―楽遊原/杜牧―江雪/白居易―長恨歌/李白―子夜呉歌','杜甫は「老杜」。');
+Q(50,'白居易の説明として最も適当なものは？','「長恨歌」で知られ、詩文集は平安期の国文学に影響した','「詩仙」と称され絶句を得意とした/唐宋八大家の一人で古文復興を提唱した/晩唐の詩人で「小杜」と呼ばれた/「詩聖」と称され憂国の詩を詠んだ','詩文集は『白氏文集』。');
+Q(51,'唐宋八大家のうち唐の人物を二人選べ。','柳宗元/韓愈','蘇軾/白居易/王安石','残る六人は宋の人物。');
+Q(52,'「赤壁賦」の作者で蘇東坡とも呼ばれるのは？','蘇軾','欧陽脩/蘇洵/王安石/蘇轍','三蘇はいずれも八大家。');
+M(53,'時代と隆盛した文学を組み合わせよ。','唐=詩/宋=詞/元=元曲/明=小説','駢儷文','駢儷文は六朝期。');
+M(54,'四大奇書と作者を組み合わせよ。','三国志演義=羅貫中/水滸伝=施耐庵/西遊記=呉承恩/金瓶梅=作者未詳','曹雪芹','曹雪芹は『紅楼夢』。');
+Q(55,'『南総里見八犬伝』に大きな影響を与えた作品は？','水滸伝','金瓶梅/西遊記/三国志演義/紅楼夢','百八人の群盗を描く伝奇小説。');
+M(56,'人物・書物と学問を組み合わせよ。','朱熹=朱子学/王陽明=陽明学/近思録=朱子学/伝習録=陽明学','古文辞学/国学/蘭学','同じ答えが二回あります。');
+M(57,'清代の作品と作者を組み合わせよ。','聊斎志異=蒲松齢/儒林外史=呉敬梓/紅楼夢=曹雪芹','羅貫中/施耐庵','いずれも清代の小説。');
+Q(58,'魯迅の作品を二つ選べ。','阿Q正伝/狂人日記','駱駝祥子/紅楼夢/聊斎志異','『駱駝祥子』は老舎。');
+Q(59,'成立の古い順に並んだものは？','詩経→史記→世説新語→資治通鑑','史記→詩経→世説新語→資治通鑑/詩経→世説新語→史記→資治通鑑/詩経→世説新語→資治通鑑→史記/史記→詩経→資治通鑑→世説新語','周〜春秋→前漢→南朝宋→北宋。');
+M(60,'作品と作者（編者）を組み合わせよ。','蒙求=李瀚/顔氏家訓=顔之推/十八史略=曾先之/唐詩選=李攀龍','司馬光/王陽明','蒙求は初学者用教科書。');
+/* ===== 出題エンジン（毎回ランダムに組み立てる） ===== */
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const pick = (a,n) => shuffle(a).slice(0,n);
+const uniq = a => [...new Set(a)];
+const one = a => a[rnd(a.length)];
+const base = s => s.replace(/ら$/,'');
+const B = s => '『'+s+'』';
+
+const TYPES = {choice:'四択', tf:'正誤', order:'並び替え', match:'組み合わせ', multi:'全て選ぶ', odd:'仲間はずれ', cloze:'穴埋め', input:'記述', yomi:'読み方', sort:'仕分け', test:'確認テスト60'};
+
+function buildBank(){
+  const bank=[];
+  const add=(id,cat,type,make)=>bank.push({id,cat,type,make});
+  const choice=(q,ans,wrongs,ex)=>({kind:'single',q,options:shuffle([ans,...pick(uniq(wrongs).filter(x=>base(x)!==base(ans)),3)]),answers:[ans],ex});
+  const authorsK=uniq(KOBUN.map(r=>r[1]).filter(Boolean));
+  const authorsC=uniq([...KANBUN.map(r=>r[1]),...POEMS.map(r=>r[1])].filter(Boolean));
+  const genres=uniq(KOBUN.map(r=>r[2]));
+
+  for(const [w,a,g,era] of KOBUN){
+    const info=`${B(w)}：${g}／${era}時代${a?'／'+a:''}`;
+    if(a){
+      add('ka-'+w,'古','choice',()=>choice(`${B(w)}の作者・撰者は？`,a,authorsK,info));
+      add('ki-'+w,'古','input',()=>({kind:'input',q:`${B(w)}の作者・撰者を入力しよう。`,answers:[a],ex:info}));
+      add('kt-'+w,'古','tf',()=>{const t=Math.random()<.5, s=t?a:one(authorsK.filter(x=>base(x)!==base(a)));
+        return {kind:'tf',q:`${B(w)}の作者・撰者は${s}である。`,answers:[t?'○':'×'],ex:info};});
+    }
+    if(g!=='江戸の随筆など') add('kg-'+w,'古','choice',()=>choice(`${B(w)}のジャンルは？`,g,genres.filter(x=>x!=='江戸の随筆など'),info));
+  }
+  for(const a of authorsK){
+    const own=KOBUN.filter(r=>base(r[1])===base(a));
+    add('kw-'+a,'古','choice',()=>{const w=one(own)[0];
+      return choice(`${a}の作品はどれ？`,B(w),KOBUN.filter(r=>r[1]&&base(r[1])!==base(a)).map(r=>B(r[0])),`${a}：${own.map(r=>B(r[0])).join('')}`);});
+  }
+
+  for(const [w,a,era,d,y] of KANBUN){
+    const info=`${B(w)}：${era}${a?'／'+a:''}／${d}`;
+    add('cd-'+w,'漢','choice',()=>choice(`次の説明に当たる書物は？\n「${d}」`,B(w),KANBUN.filter(r=>r[0]!==w).map(r=>B(r[0])),info));
+    if(a){
+      add('ca-'+w,'漢','choice',()=>choice(`${B(w)}の作者・編者は？`,a,authorsC,info));
+      add('ci-'+w,'漢','input',()=>({kind:'input',q:`${B(w)}の作者・編者を漢字で入力しよう。`,answers:[a],ex:info}));
+      add('ct-'+w,'漢','tf',()=>{const t=Math.random()<.5, s=t?a:one(authorsC.filter(x=>x!==a));
+        return {kind:'tf',q:`${B(w)}の作者・編者は${s}である。`,answers:[t?'○':'×'],ex:info};});
+    }
+    add('cn-'+w,'漢','input',()=>({kind:'input',q:`次の説明に当たる書物の名を入力しよう。\n「${d}」`,answers:[w],ex:info}));
+  }
+  const poets=uniq(POEMS.map(r=>r[1]));
+  for(const [t,a] of POEMS){
+    add('pa-'+t,'漢','choice',()=>choice(`「${t}」の作者は？`,a,poets,`「${t}」は${a}の作品。`));
+    add('pt-'+t,'漢','tf',()=>{const ok=Math.random()<.5, s=ok?a:one(poets.filter(x=>x!==a));
+      return {kind:'tf',q:`「${t}」の作者は${s}である。`,answers:[ok?'○':'×'],ex:`「${t}」は${a}の作品。`};});
+  }
+
+  TF.forEach(([cat,y,n,ex],i)=>add('tf-'+i,cat,'tf',()=>{const t=Math.random()<.5;
+    return {kind:'tf',q:t?y:n,answers:[t?'○':'×'],ex:t?ex:`正しくは「${y}」 ${ex}`};}));
+  CLOZE.forEach(([cat,q,a,w],i)=>add('cl-'+i,cat,'cloze',()=>choice(q,a,w.split(','),q.replace('□',`【${a}】`))));
+  YOMI.forEach(([cat,w,y,n])=>add('yo-'+w,cat,'yomi',()=>choice(`「${w}」の読みは？`,y,n.split(','),`${w}（${y}）`)));
+
+  for(const [name,cat,mem] of GROUPS){
+    const m=mem.split(',');
+    const others = POOL[name] ? POOL[name].split(',') :
+      KOBUN.map(r=>r[0]).filter(x=>!m.includes(x) && (name!=='八代集'||['万葉集','懐風藻','凌雲集','菟玖波集','新撰菟玖波集','金槐和歌集'].includes(x)));
+    const ex=`${name}：${m.join('・')}`;
+    // 「八代集」などは紛らわしい候補に絞る
+    const near = () => {
+      if(POOL[name]) return others;
+      const g=KOBUN.find(r=>r[0]===m[0])?.[2];
+      if(name==='八代集') return others;
+      const s=others.filter(x=>KOBUN.find(r=>r[0]===x)?.[2]===g);
+      return s.length>=3?s:others;
+    };
+    add('mu-'+name,cat,'multi',()=>{const ok=pick(m,Math.min(m.length,2+rnd(3))), ng=pick(near(),6-ok.length);
+      return {kind:'multi',q:`「${name}」に当てはまるものを全て選べ。`,options:shuffle([...ok,...ng]),answers:ok,ex};});
+    if(m.length>=3) add('od-'+name,cat,'odd',()=>{const bad=one(near());
+      return {kind:'single',q:`「${name}」に当てはまらないものはどれ？`,options:shuffle([...pick(m,3),bad]),answers:[bad],ex};});
+  }
+
+  SCHOOL.forEach(([sc,mem])=>mem.split(',').forEach(w=>add('sc-'+w,'漢','choice',()=>choice(`${B(w)}が属する学派は？`,sc,[...SCHOOL.map(r=>r[0]),'名家'],`${B(w)}は${sc}。`))));
+
+  const matchSet=(cat,id,title,pairs,n)=>add(id,cat,'match',()=>{
+    const sel=[]; for(const p of shuffle(pairs)){ if(sel.length<4 && !sel.some(s=>base(s[1])===base(p[1])||s[0]===p[0])) sel.push(p); }
+    return {kind:'match',q:title,pairs:sel,extra:[],ex:sel.map(p=>p.join('＝')).join('　')};});
+  const kAuth=KOBUN.filter(r=>r[1]).map(r=>[r[0],r[1]]);
+  const cAuth=KANBUN.filter(r=>r[1]).map(r=>[r[0],r[1]]);
+  for(let i=1;i<=6;i++){
+    matchSet('古','ma-ka'+i,'作品と作者を組み合わせよう。',kAuth);
+    matchSet('漢','ma-ca'+i,'作品と作者・編者を組み合わせよう。',cAuth);
+  }
+  for(let i=1;i<=3;i++){
+    matchSet('古','ma-kp'+i,'関係の深いものを組み合わせよう。',PAIRS.古);
+    matchSet('漢','ma-cp'+i,'関係の深いものを組み合わせよう。',PAIRS.漢);
+    matchSet('漢','ma-po'+i,'詩・文と作者を組み合わせよう。',POEMS);
+  }
+
+  for(const cat of ['古','漢']) for(let i=1;i<=6;i++) add(`or-${cat}${i}`,cat,'order',()=>{
+    const sel=[]; for(const p of shuffle(TIME[cat])){ if(sel.length<4 && sel.every(s=>Math.abs(s[1]-p[1])>=25)) sel.push(p); }
+    sel.sort((a,b)=>a[1]-b[1]);
+    const f=y=>y<0?`前${-y}年頃`:`${y}年頃`;
+    return {kind:'order',q:'成立の古い順にタップしよう。',answers:sel.map(s=>s[0]),ex:sel.map(s=>`${s[0]}（${f(s[1])}）`).join(' → ')};});
+  ORDERS.forEach(([cat,title,list],i)=>{ for(let k=1;k<=2;k++) add(`os-${i}-${k}`,cat,'order',()=>{
+    const n=Math.min(list.length,list.length<=5?list.length:5);
+    const idx=pick(list.map((_,j)=>j),n).sort((a,b)=>a-b);
+    return {kind:'order',q:title+'タップしよう。',answers:idx.map(j=>list[j]),ex:list.join(' → ')};});});
+
+  const sortSet=(cat,id,title,items,bins)=>add(id,cat,'sort',()=>{
+    const bs=pick(bins,3);
+    const sel=shuffle(bs.flatMap(b=>pick(items.filter(x=>x[1]===b),2)));
+    return {kind:'sort',q:title,bins:shuffle(bs),items:sel,ex:sel.map(p=>p.join('＝')).join('　')};});
+  for(let i=1;i<=3;i++){
+    sortSet('古','so-g'+i,'作品をジャンルに仕分けよう。',KOBUN.map(r=>[r[0],r[2]]),['説話','勅撰和歌集','日記・紀行','作り物語','歌物語','歴史物語','軍記物語','評論']);
+    sortSet('古','so-e'+i,'作品を成立した時代に仕分けよう。',KOBUN.map(r=>[r[0],r[3]]),['奈良','平安','鎌倉','室町','江戸']);
+    sortSet('漢','so-c'+i,'書物を時代に仕分けよう。',KANBUN.map(r=>[r[0],r[2]]),['戦国','前漢','後漢','南北朝','唐','宋','明','清']);
+  }
+
+  for(const m of MONDAI){
+    add('t-'+m.n, m.n<=30?'古':'漢','test',()=>{
+      const q=`【問${m.n}】${m.q}`;
+      if(m.pairs) return {kind:'match',q,pairs:shuffle(m.pairs),extra:m.extra,ex:m.ex};
+      const multi = m.ok.length>1 || /全て/.test(m.q);
+      return {kind:multi?'multi':'single',q,options:shuffle([...m.ok,...m.ng]),answers:m.ok,ex:m.ex};
+    });
+  }
+  return bank;
+}
+
+const norm = s => s.normalize('NFKC').replace(/[\s　『』「」・]/g,'').replace(/曽/g,'曾').replace(/聃/g,'耼').toLowerCase();
+function inputOK(v, ans){
+  const n=norm(v); if(!n) return false;
+  const AL={'吉田兼好':['兼好法師','兼好'],'陶淵明':['陶潜'],'朱熹':['朱子'],'滝沢馬琴':['曲亭馬琴'],'藤原俊成':['藤原俊成卿'],'阿仏尼':['阿仏']};
+  return ans.flatMap(a=>[a,...(AL[a]||[])]).some(a=>{const x=norm(a); return n===x || (x.endsWith('ら') && n===x.slice(0,-1));});
+}
+/* ===== 画面 ===== */
+const BANK=buildBank();
+const $=s=>document.querySelector(s);
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){ if(k.startsWith('on')) e[k]=v; else if(k==='class') e.className=v; else e.setAttribute(k,v); }
+  e.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==false)); return e;};
+const store={get(k,d){try{const v=localStorage.getItem('bungaku-'+k);return v?JSON.parse(v):d;}catch{return d;}},
+  set(k,v){try{localStorage.setItem('bungaku-'+k,JSON.stringify(v));}catch{}}};
+let weak=store.get('weak',{}), stats=store.get('stats',{n:0,ok:0});
+let cfg=store.get('cfg',{cat:'両方',types:Object.keys(TYPES).filter(t=>t!=='test'),num:10});
+let S_=null, offline='';
+
+const app=$('#app');
+function screen(...kids){app.replaceChildren(...kids);window.scrollTo(0,0);}
+const inCat=b=>cfg.cat==='両方'||b.cat===(cfg.cat==='古文'?'古':'漢');
+const weakList=()=>BANK.filter(b=>weak[b.id]&&inCat(b));
+
+function home(){
+  S_=null;
+  const seg=(vals,cur,on)=>el('div',{class:'seg'},...vals.map(v=>el('button',{class:v===cur?'on':'',onclick:()=>{on(v);store.set('cfg',cfg);home();}},String(v))));
+  const chips=el('div',{class:'chips'},...Object.entries(TYPES).filter(([k])=>k!=='test').map(([k,label])=>
+    el('button',{class:cfg.types.includes(k)?'on':'','aria-pressed':cfg.types.includes(k),onclick:()=>{
+      cfg.types=cfg.types.includes(k)?cfg.types.filter(x=>x!==k):[...cfg.types,k];store.set('cfg',cfg);home();}},label)));
+  const pool=BANK.filter(b=>inCat(b)&&cfg.types.includes(b.type));
+  const w=weakList().length;
+  screen(
+    el('header',{},el('h1',{},'文学史ドリル'),el('p',{class:'sub'},'古文・漢文')),
+    el('section',{},el('h2',{},'範囲'),seg(['両方','古文','漢文'],cfg.cat,v=>cfg.cat=v)),
+    el('section',{},el('h2',{},'問題数'),seg([10,20,30,50],cfg.num,v=>cfg.num=v)),
+    el('section',{},el('h2',{},'出題形式（タップで切り替え）'),chips),
+    el('button',{class:'primary',...(pool.length?{}:{disabled:''}),onclick:()=>start(balanced(pool,cfg.num),'ランダム')},pool.length?'スタート':'形式を選んでください'),
+    el('button',{class:'second',...(w?{}:{disabled:''}),onclick:()=>start(pick(weakList(),cfg.num),'苦手')},`苦手を復習（${w}問）`),
+    el('button',{class:'second',onclick:()=>start(shuffle(BANK.filter(b=>b.type==='test'&&inCat(b))),'確認テスト')},'確認テスト（全問・順番シャッフル）'),
+    el('p',{class:'note'},stats.n?`これまで ${stats.n}問中 ${stats.ok}問正解（${Math.round(stats.ok/stats.n*100)}%）`:'まだ記録はありません'),
+    el('p',{class:'note'},offline)
+  );
+}
+function balanced(pool,n){
+  const by={}; for(const b of shuffle(pool)) (by[b.type]??=[]).push(b);
+  const out=[], seen=new Set(); let left=true;
+  while(out.length<n&&left){ left=false;
+    for(const t of shuffle(Object.keys(by))){ let b;
+      while((b=by[t].pop())){ const key=b.id.replace(/^[a-z]+-/,''); if(t==='match'||!seen.has(key)){seen.add(key);break;} }
+      if(b){out.push(b);left=true;} if(out.length>=n) break; } }
+  return shuffle(out);
+}
+function start(list,mode){ if(!list.length)return; S_={list,i:0,ok:0,miss:[],mode}; show(); }
+
+function show(){
+  const item=S_.list[S_.i], q=item.make();
+  let done=false;
+  const body=el('div',{}), fb=el('div',{'aria-live':'polite'});
+  const finish=(correct,answerText)=>{
+    if(done)return; done=true;
+    stats.n++; if(correct){stats.ok++;S_.ok++; if(weak[item.id]&&--weak[item.id]<=0) delete weak[item.id];}
+    else {weak[item.id]=Math.min((weak[item.id]||0)+1,2); S_.miss.push({q:q.q,a:answerText});}
+    store.set('weak',weak); store.set('stats',stats);
+    const next=el('button',{class:'primary',onclick:()=>{S_.i++; S_.i<S_.list.length?show():result();}},S_.i+1<S_.list.length?'次の問題へ':'結果を見る');
+    const box=el('div',{class:'fb '+(correct?'good':'bad')},
+      el('strong',{},correct?'正解':'不正解'),
+      correct?null:el('p',{},'正答：'+answerText), el('p',{},q.ex||''));
+    if(!correct&&q.kind==='input') box.append(el('button',{class:'link',onclick:e=>{
+      stats.ok++;S_.ok++;S_.miss.pop();delete weak[item.id];store.set('weak',weak);store.set('stats',stats);
+      e.target.replaceWith(el('p',{},'正解に変更しました。'));}},'表記ゆれなので正解にする'));
+    fb.replaceChildren(box,next);
+    fb.scrollIntoView({behavior:'smooth',block:'nearest'});
+  };
+  R[q.kind](q,body,finish);
+  screen(
+    el('nav',{},el('button',{class:'link',onclick:home},'← ホーム'),el('span',{},`${S_.i+1} / ${S_.list.length}`)),
+    el('div',{class:'bar'},el('i',{style:`width:${S_.i/S_.list.length*100}%`})),
+    el('p',{class:'tag'},`${item.cat==='古'?'古文':'漢文'}・${TYPES[item.type]}`),
+    el('p',{class:'q'},q.q), body, fb);
+}
+
+const R={
+  single(q,body,finish){
+    const btns=q.options.map(o=>el('button',{class:'opt',onclick:e=>{
+      const a=q.answers[0]; btns.forEach(b=>{b.disabled=true;if(b.textContent===a)b.classList.add('right');});
+      if(o!==a) e.currentTarget.classList.add('wrong');
+      finish(o===a,a);}},o));
+    body.append(...btns);
+  },
+  tf(q,body,finish){
+    const btns=['○','×'].map(o=>el('button',{class:'opt big','aria-label':o==='○'?'正しい':'誤り',onclick:e=>{
+      btns.forEach(b=>{b.disabled=true;if(b.textContent===q.answers[0])b.classList.add('right');});
+      if(o!==q.answers[0]) e.currentTarget.classList.add('wrong');
+      finish(o===q.answers[0],q.answers[0]==='○'?'○（正しい）':'×（誤り）');}},o));
+    body.append(el('div',{class:'two'},...btns));
+  },
+  multi(q,body,finish){
+    const sel=new Set();
+    const btns=q.options.map(o=>el('button',{class:'opt','aria-pressed':'false',onclick:e=>{
+      sel.has(o)?sel.delete(o):sel.add(o); e.currentTarget.classList.toggle('sel'); e.currentTarget.setAttribute('aria-pressed',sel.has(o));}},o));
+    const go=el('button',{class:'primary',onclick:()=>{
+      if(!sel.size)return;
+      btns.forEach(b=>{b.disabled=true;const o=b.textContent;b.classList.remove('sel');
+        if(q.answers.includes(o))b.classList.add('right'); else if(sel.has(o))b.classList.add('wrong');});
+      go.remove();
+      finish(sel.size===q.answers.length&&q.answers.every(a=>sel.has(a)),q.answers.join('・'));}},'解答する');
+    body.append(...btns,go);
+  },
+  order(q,body,finish){
+    let items=shuffle(q.answers); if(items.join()===q.answers.join()) items.push(items.shift());
+    const chosen=[];
+    const slots=el('ol',{class:'slots'}), pool=el('div',{class:'chips'});
+    const go=el('button',{class:'primary',onclick:()=>{
+      const ok=chosen.join()===q.answers.join(); go.remove();
+      [...slots.children].forEach((li,i)=>{li.className=chosen[i]===q.answers[i]?'right':'wrong';li.firstChild.disabled=true;});
+      finish(ok,q.answers.join(' → '));}},'解答する');
+    const draw=()=>{
+      slots.replaceChildren(...items.map((_,i)=>el('li',{},el('button',{onclick:()=>{if(chosen[i]){chosen.splice(i,1);draw();}}},chosen[i]||'　'))));
+      pool.replaceChildren(...items.filter(x=>!chosen.includes(x)).map(x=>el('button',{onclick:()=>{chosen.push(x);draw();}},x)));
+      go.disabled=chosen.length<items.length;
+    };
+    draw(); body.append(slots,pool,go,el('p',{class:'note'},'入れた語をタップすると取り消せます。'));
+  },
+  match(q,body,finish){
+    assign(body,finish,q.pairs.map(p=>p[0]),uniq([...q.pairs.map(p=>p[1]),...q.extra]),q.pairs);
+  },
+  sort(q,body,finish){ assign(body,finish,q.items.map(p=>p[0]),q.bins,q.items); },
+  input(q,body,finish){
+    const inp=el('input',{type:'text',autocomplete:'off',autocapitalize:'off','aria-label':'解答欄',placeholder:'答えを入力'});
+    const form=el('form',{onsubmit:e=>{e.preventDefault(); if(!inp.value.trim())return; inp.disabled=true; btns.remove(); finish(inputOK(inp.value,q.answers),q.answers[0]);}},inp);
+    const btns=el('div',{},el('button',{class:'primary',type:'submit'},'解答する'),
+      el('button',{class:'second',type:'button',onclick:()=>{inp.disabled=true;btns.remove();finish(false,q.answers[0]);}},'わからない'));
+    form.append(btns); body.append(form);
+  }
+};
+// 組み合わせ・仕分け：各項目の下の選択肢をタップする
+function assign(body,finish,left,opts,pairs){
+  const ans=Object.fromEntries(pairs), sel={}, order=shuffle(opts);
+  const go=el('button',{class:'primary',disabled:'',onclick:()=>{
+    let ok=true; go.remove();
+    rows.forEach(({k,row,btns})=>{const good=sel[k]===ans[k]; ok=ok&&good; row.classList.add(good?'right':'wrong');
+      btns.forEach(b=>{b.disabled=true;if(b.textContent===ans[k])b.classList.add('ans');});});
+    finish(ok,left.map(k=>`${k}＝${ans[k]}`).join('、'));}},'解答する');
+  const rows=shuffle(left).map(k=>{
+    const btns=order.map(o=>el('button',{onclick:e=>{sel[k]=o;btns.forEach(b=>b.classList.toggle('on',b===e.currentTarget));
+      go.disabled=Object.keys(sel).length<left.length;}},o));
+    return {k,btns,row:el('div',{class:'row'},el('b',{},k),el('div',{class:'chips'},...btns))};
+  });
+  body.append(...rows.map(r=>r.row),go);
+}
+
+function result(){
+  const n=S_.list.length, mode=S_.mode, miss=S_.miss, ok=S_.ok;
+  screen(
+    el('header',{},el('h1',{},'結果'),el('p',{class:'sub'},mode)),
+    el('p',{class:'score'},`${ok} / ${n}`),
+    el('p',{class:'note'},`正答率 ${Math.round(ok/n*100)}%`),
+    miss.length?el('section',{},el('h2',{},'間違えた問題'),...miss.map(m=>el('div',{class:'miss'},el('p',{},m.q),el('p',{class:'a'},'→ '+m.a)))):el('p',{class:'note'},'全問正解です。'),
+    weakList().length?el('button',{class:'primary',onclick:()=>start(pick(weakList(),cfg.num),'苦手')},'苦手を復習する'):null,
+    el('button',{class:'second',onclick:home},'ホームへ'));
+}
+home();
+if('serviceWorker' in navigator && location.protocol==='https:' && !/claude/.test(location.hostname)){
+  try{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    navigator.serviceWorker.ready.then(()=>{offline='✓ オフラインで使えます';if(!S_)home();});
+  }catch{}
+}
+</script></body></html>
